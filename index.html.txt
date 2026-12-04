@@ -1,0 +1,543 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LoveConnect — Современный сайт знакомств</title>
+    <meta name="description" content="Бесплатные знакомства, общение, лайки и подарки. Найди свою пару прямо сейчас!">
+    <meta name="keywords" content="знакомства, сайт знакомств, чат, найти пару, общение">
+    <!-- Подключение EmailJS для реальной отправки писем с GitHub Pages -->
+    <script type="text/javascript" src="https://jsdelivr.net"></script>
+    <style>
+        :root {
+            --primary: #ff4757;
+            --primary-hover: #ff6b81;
+            --bg: #f1f2f6;
+            --card-bg: #ffffff;
+            --text: #2f3542;
+            --text-light: #747d8c;
+            --border: #dfe4ea;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
+        body { background: var(--bg); color: var(--text); line-height: 1.6; }
+        
+        /* Навигация */
+        header {
+            background: var(--card-bg);
+            padding: 15px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .logo { font-size: 24px; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+        nav button {
+            background: none; border: none; font-size: 15px; font-weight: 600;
+            color: var(--text); margin-left: 15px; cursor: pointer; padding: 8px 12px; border-radius: 8px;
+        }
+        nav button:hover, nav button.active { background: var(--primary); color: #fff; }
+
+        /* Рекламный баннер (Яндекс Директ / Google Ads) */
+        .ad-banner {
+            max-width: 1100px; margin: 15px auto; padding: 15px;
+            background: #eccc6822; border: 1px dashed #ffa502; border-radius: 10px;
+            text-align: center; font-size: 13px; color: var(--text-light);
+        }
+
+        /* Контейнер */
+        .container { max-width: 1100px; margin: 20px auto; padding: 0 15px; }
+        .section { display: none; }
+        .section.active { display: block; }
+
+        /* Фильтры */
+        .filters {
+            background: var(--card-bg); padding: 15px; border-radius: 12px;
+            display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+        .filters select, .filters input {
+            padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px;
+        }
+
+        /* Сетка анкет */
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+        .card {
+            background: var(--card-bg); border-radius: 16px; overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.06); transition: transform 0.2s;
+            display: flex; flex-direction: column;
+        }
+        .card:hover { transform: translateY(-4px); }
+        .card-img { width: 100%; height: 260px; object-fit: cover; background: #dfe4ea; }
+        .card-body { padding: 15px; flex-grow: 1; display: flex; flex-direction: column; }
+        .card-title { font-size: 19px; font-weight: 700; margin-bottom: 4px; }
+        .card-meta { font-size: 13px; color: var(--text-light); margin-bottom: 10px; }
+        .card-bio { font-size: 14px; margin-bottom: 15px; flex-grow: 1; }
+        
+        /* Исправленные кнопки с иконками в анкетах */
+        .card-actions {
+            display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid var(--border); padding-top: 12px;
+        }
+        .btn-icon {
+            flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px;
+            padding: 8px; border: 1px solid var(--border); border-radius: 8px;
+            background: #fff; cursor: pointer; font-size: 13px; font-weight: 600; transition: 0.2s;
+        }
+        .btn-icon svg { width: 18px; height: 18px; }
+        .btn-like:hover, .btn-like.liked { background: #ffeaa7; border-color: #fdcb6e; color: #d63031; }
+        .btn-msg:hover { background: #74b9ff22; border-color: #0984e3; color: #0984e3; }
+        .btn-gift:hover { background: #a29bfe22; border-color: #6c5ce7; color: #6c5ce7; }
+
+        /* Формы */
+        .form-box {
+            max-width: 500px; margin: 0 auto; background: var(--card-bg);
+            padding: 25px; border-radius: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 5px; }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px;
+        }
+        .btn-primary {
+            width: 100%; padding: 12px; background: var(--primary); color: #fff;
+            border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer;
+        }
+        .btn-primary:hover { background: var(--primary-hover); }
+
+        /* Модальное окно (Чат и Подарки) */
+        .modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 200;
+        }
+        .modal.open { display: flex; }
+        .modal-content {
+            background: #fff; width: 90%; max-width: 450px; border-radius: 16px; padding: 20px;
+            max-height: 85vh; display: flex; flex-direction: column;
+        }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .close-btn { background: none; border: none; font-size: 22px; cursor: pointer; }
+        .chat-box {
+            height: 250px; overflow-y: auto; border: 1px solid var(--border);
+            border-radius: 8px; padding: 10px; margin-bottom: 10px; background: #f8f9fa;
+        }
+        .msg { margin-bottom: 8px; padding: 8px 12px; border-radius: 12px; max-width: 80%; font-size: 14px; }
+        .msg.sent { background: var(--primary); color: #fff; margin-left: auto; }
+        .msg.received { background: #e9ecef; color: var(--text); }
+
+        /* Админка */
+        .admin-panel { background: #fff; padding: 20px; border-radius: 16px; }
+        .admin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media(max-width: 768px) { .admin-grid { grid-template-columns: 1fr; } }
+        .log-box {
+            background: #2f3542; color: #2ed573; font-family: monospace;
+            padding: 15px; border-radius: 8px; height: 200px; overflow-y: auto; font-size: 13px;
+        }
+
+        /* Футер и Оферта */
+        footer {
+            margin-top: 50px; padding: 30px 5%; background: #2f3542; color: #fff; text-align: center; font-size: 14px;
+        }
+        footer a { color: #ff6b81; text-decoration: none; margin: 0 10px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        LoveConnect
+    </div>
+    <nav>
+        <button class="active" onclick="showTab('profiles')">Анкеты</button>
+        <button onclick="showTab('register')">Создать анкету</button>
+        <button onclick="showTab('admin')">Админка</button>
+    </nav>
+</header>
+
+<!-- Рекламный блок -->
+<div class="ad-banner">
+    Рекламный блок (Место для кода Яндекс.Директ / Google AdSense)
+</div>
+
+<div class="container">
+    <!-- РАЗДЕЛ 1: АНКЕТЫ -->
+    <div id="profiles" class="section active">
+        <div class="filters">
+            <select id="filterGender" onchange="renderProfiles()">
+                <option value="all">Все полы</option>
+                <option value="female">Девушки</option>
+                <option value="male">Парни</option>
+            </select>
+            <input type="number" id="filterAgeMin" placeholder="Возраст от" onchange="renderProfiles()">
+            <input type="number" id="filterAgeMax" placeholder="Возраст до" onchange="renderProfiles()">
+        </div>
+        <div class="grid" id="profilesGrid"></div>
+    </div>
+
+    <!-- РАЗДЕЛ 2: РЕГИСТРАЦИЯ И ЗАГРУЗКА ФОТО -->
+    <div id="register" class="section">
+        <div class="form-box">
+            <h2 style="margin-bottom: 15px;">Создать новую анкету</h2>
+            <form onsubmit="createProfile(event)">
+                <div class="form-group">
+                    <label>Имя</label>
+                    <input type="text" id="regName" required placeholder="Например: Анна">
+                </div>
+                <div class="form-group">
+                    <label>Email (сюда будут приходить уведомления)</label>
+                    <input type="email" id="regEmail" required placeholder="user@example.com">
+                </div>
+                <div class="form-group">
+                    <label>Пол</label>
+                    <select id="regGender">
+                        <option value="female">Женский</option>
+                        <option value="male">Мужской</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Возраст</label>
+                    <input type="number" id="regAge" min="18" max="99" value="24" required>
+                </div>
+                <div class="form-group">
+                    <label>Загрузить фото (с устройства)</label>
+                    <input type="file" id="regPhoto" accept="image/*" required>
+                </div>
+                <div class="form-group">
+                    <label>О себе</label>
+                    <textarea id="regBio" rows="3" placeholder="Кого ищете, увлечения..."></textarea>
+                </div>
+                <div class="form-group" style="display:flex; align-items:center; gap:8px;">
+                    <input type="checkbox" id="regAgree" required style="width:auto;">
+                    <label for="regAgree" style="margin:0; font-weight:400; font-size:13px;">
+                        Я принимаю <a href="#oferta" onclick="alert('Договор оферты: Вы соглашаетесь на обработку данных и получение рассылок.')">условия оферты</a> и согласен на рассылку.
+                    </label>
+                </div>
+                <button type="submit" class="btn-primary">Сохранить анкету</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- РАЗДЕЛ 3: АДМИНКА -->
+    <div id="admin" class="section">
+        <div class="admin-panel">
+            <h2>Панель администратора</h2>
+            <p style="color:var(--text-light); font-size:14px; margin-bottom:20px;">Управление базой данных, настройка почты и массовая рассылка с таймером.</p>
+            
+            <div class="admin-grid">
+                <div>
+                    <h3>1. Настройки EmailJS (для реальной отправки писем)</h3>
+                    <div class="form-group">
+                        <label>Public Key (из аккаунта EmailJS)</label>
+                        <input type="text" id="ejsPublicKey" placeholder="Например: user_123abc...">
+                    </div>
+                    <div class="form-group">
+                        <label>Service ID</label>
+                        <input type="text" id="ejsServiceId" placeholder="Например: service_gmail">
+                    </div>
+                    <div class="form-group">
+                        <label>Template ID</label>
+                        <input type="text" id="ejsTemplateId" placeholder="Например: template_msg">
+                    </div>
+                    <button class="btn-primary" onclick="saveEmailConfig()" style="background:#2ed573; margin-bottom:20px;">Сохранить настройки почты</button>
+
+                    <h3>2. Массовая рассылка с таймером</h3>
+                    <div class="form-group">
+                        <label>Текст рассылки всем подписчикам</label>
+                        <textarea id="broadcastText" rows="3" placeholder="Привет! У нас новые анкеты на сайте..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Скольким пользователям отправить (лимит)</label>
+                        <input type="number" id="broadcastLimit" value="10" min="1">
+                    </div>
+                    <div class="form-group">
+                        <label>Таймер (задержка между письмами в секундах)</label>
+                        <input type="number" id="broadcastDelay" value="3" min="1">
+                    </div>
+                    <button class="btn-primary" onclick="startBroadcast()">Запустить рассылку</button>
+                </div>
+
+                <div>
+                    <h3>Лог отправки и База пользователей (<span id="userCount">0</span>)</h3>
+                    <div class="log-box" id="adminLog">Система готова к работе...<br></div>
+                    <div style="margin-top:15px;">
+                        <button class="btn-icon" onclick="exportDB()" style="width:100%; margin-bottom:8px;">Скачать базу (JSON)</button>
+                        <button class="btn-icon" onclick="clearDB()" style="width:100%; color:red;">Очистить базу</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- МОДАЛЬНОЕ ОКНО ЧАТА -->
+<div class="modal" id="chatModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="chatTitle">Чат с пользователем</h3>
+            <button class="close-btn" onclick="closeModal('chatModal')">&times;</button>
+        </div>
+        <div class="chat-box" id="chatBox"></div>
+        <div style="display:flex; gap:8px;">
+            <input type="text" id="chatInput" placeholder="Напишите сообщение..." style="flex:1; padding:10px; border:1px solid var(--border); border-radius:8px;">
+            <button class="btn-primary" style="width:auto; padding:0 20px;" onclick="sendMessage()">Отправить</button>
+        </div>
+    </div>
+</div>
+
+<footer>
+    <p>&copy; 2026 LoveConnect. Все права защищены.</p>
+    <p style="margin-top:8px;">
+        <a href="#" onclick="alert('Оферта: Пользовательское соглашение сайта знакомств.')">Публичная оферта</a> | 
+        <a href="#" onclick="alert('Политика конфиденциальности и обработки персональных данных.')">Политика конфиденциальности</a> |
+        <a href="#">Мы в VK / Telegram</a>
+    </p>
+</footer>
+
+<script>
+    // Инициализация базы данных в localStorage
+    const defaultUsers = [
+        { id: 1, name: "Елена", age: 25, gender: "female", email: "elena@test.ru", bio: "Люблю путешествия, кофе и вечерние прогулки.", photo: "https://unsplash.com", likes: 12, gifts: 2 },
+        { id: 2, name: "Максим", age: 29, gender: "male", email: "max@test.ru", bio: "Спорт, IT и активный отдых. Ищу серьезные отношения.", photo: "https://unsplash.com", likes: 8, gifts: 1 }
+    ];
+
+    let users = JSON.parse(localStorage.getItem('lc_users')) || defaultUsers;
+    let chats = JSON.parse(localStorage.getItem('lc_chats')) || {};
+    let currentChatUserId = null;
+
+    // Загрузка настроек EmailJS
+    window.onload = () => {
+        document.getElementById('ejsPublicKey').value = localStorage.getItem('ejs_pub') || '';
+        document.getElementById('ejsServiceId').value = localStorage.getItem('ejs_srv') || '';
+        document.getElementById('ejsTemplateId').value = localStorage.getItem('ejs_tpl') || '';
+        if(localStorage.getItem('ejs_pub')) {
+            emailjs.init(localStorage.getItem('ejs_pub'));
+        }
+        renderProfiles();
+        updateUserCount();
+    };
+
+    function saveDB() {
+        localStorage.setItem('lc_users', JSON.stringify(users));
+        localStorage.setItem('lc_chats', JSON.stringify(chats));
+        updateUserCount();
+    }
+
+    function updateUserCount() {
+        document.getElementById('userCount').innerText = users.length;
+    }
+
+    // Переключение вкладок
+    function showTab(tabId) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        event.target.classList.add('active');
+    }
+
+    // Отрисовка анкет с исправленными SVG-иконками
+    function renderProfiles() {
+        const grid = document.getElementById('profilesGrid');
+        const gFilter = document.getElementById('filterGender').value;
+        const minAge = parseInt(document.getElementById('filterAgeMin').value) || 18;
+        const maxAge = parseInt(document.getElementById('filterAgeMax').value) || 99;
+
+        grid.innerHTML = '';
+        users.filter(u => {
+            if (gFilter !== 'all' && u.gender !== gFilter) return false;
+            if (u.age < minAge || u.age > maxAge) return false;
+            return true;
+        }).forEach(user => {
+            grid.innerHTML += `
+                <div class="card">
+                    <img src="${user.photo}" class="card-img" alt="${user.name}">
+                    <div class="card-body">
+                        <div class="card-title">${user.name}, ${user.age}</div>
+                        <div class="card-meta">${user.gender === 'female' ? 'Девушка' : 'Парень'} • Подарков: ${user.gifts}</div>
+                        <div class="card-bio">${user.bio}</div>
+                        <div class="card-actions">
+                            <button class="btn-icon btn-like" onclick="likeUser(${user.id})">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                                <span>${user.likes}</span>
+                            </button>
+                            <button class="btn-icon btn-msg" onclick="openChat(${user.id})">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                                <span>Написать</span>
+                            </button>
+                            <button class="btn-icon btn-gift" onclick="sendGift(${user.id})">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+                                <span>Подарок</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    // Создание анкеты + загрузка фото
+    function createProfile(e) {
+        e.preventDefault();
+        const fileInput = document.getElementById('regPhoto');
+        const file = fileInput.files[0];
+        const reader = new FileReader();
+
+        reader.onload = function(event) {
+            const newUser = {
+                id: Date.now(),
+                name: document.getElementById('regName').value,
+                email: document.getElementById('regEmail').value,
+                gender: document.getElementById('regGender').value,
+                age: parseInt(document.getElementById('regAge').value),
+                bio: document.getElementById('regBio').value,
+                photo: event.target.result, // Фото в формате Base64
+                likes: 0,
+                gifts: 0
+            };
+            users.unshift(newUser);
+            saveDB();
+            renderProfiles();
+            alert('Анкета успешно создана и сохранена в базе!');
+            e.target.reset();
+            document.querySelector('nav button').click();
+        };
+
+        if (file) {
+            reader.readAsDataURL(file);
+        }
+    }
+
+    // Лайки и подарки
+    function likeUser(id) {
+        const user = users.find(u => u.id === id);
+        if (user) { user.likes++; saveDB(); renderProfiles(); }
+    }
+
+    function sendGift(id) {
+        const user = users.find(u => u.id === id);
+        if (user) { 
+            user.gifts++; 
+            saveDB(); 
+            renderProfiles(); 
+            alert(`Вы отправили виртуальный подарок пользователю ${user.name}!`);
+        }
+    }
+
+    // Чат и отправка сообщения на почту
+    function openChat(id) {
+        currentChatUserId = id;
+        const user = users.find(u => u.id === id);
+        document.getElementById('chatTitle').innerText = `Чат с ${user.name}`;
+        renderChatMessages();
+        document.getElementById('chatModal').classList.add('open');
+    }
+
+    function closeModal(id) {
+        document.getElementById(id).classList.remove('open');
+    }
+
+    function renderChatMessages() {
+        const box = document.getElementById('chatBox');
+        const msgs = chats[currentChatUserId] || [];
+        box.innerHTML = msgs.map(m => `<div class="msg ${m.type}">${m.text}</div>`).join('');
+        box.scrollTop = box.scrollHeight;
+    }
+
+    function sendMessage() {
+        const input = document.getElementById('chatInput');
+        const text = input.value.trim();
+        if (!text) return;
+
+        if (!chats[currentChatUserId]) chats[currentChatUserId] = [];
+        chats[currentChatUserId].push({ type: 'sent', text });
+        saveDB();
+        renderChatMessages();
+        input.value = '';
+
+        // Отправка уведомления на почту пользователя
+        const user = users.find(u => u.id === currentChatUserId);
+        sendEmailNotification(user.email, user.name, `Вам новое сообщение на сайте знакомств: "${text}"`);
+    }
+
+    // Функция отправки письма через EmailJS
+    function sendEmailNotification(toEmail, toName, messageText) {
+        const pub = localStorage.getItem('ejs_pub');
+        const srv = localStorage.getItem('ejs_srv');
+        const tpl = localStorage.getItem('ejs_tpl');
+
+        if (!pub || !srv || !tpl) {
+            logAdmin(`[Внимание] Письмо для ${toEmail} не ушло: не заполнены ключи EmailJS в админке.`);
+            return;
+        }
+
+        emailjs.send(srv, tpl, {
+            to_email: toEmail,
+            to_name: toName,
+            message: messageText
+        }).then(() => {
+            logAdmin(`[Успех] Письмо отправлено на ${toEmail}`);
+        }, (err) => {
+            logAdmin(`[Ошибка] Сбой отправки на ${toEmail}: ${JSON.stringify(err)}`);
+        });
+    }
+
+    // Админка: сохранение ключей и рассылка с таймером
+    function saveEmailConfig() {
+        const pub = document.getElementById('ejsPublicKey').value.trim();
+        const srv = document.getElementById('ejsServiceId').value.trim();
+        const tpl = document.getElementById('ejsTemplateId').value.trim();
+        localStorage.setItem('ejs_pub', pub);
+        localStorage.setItem('ejs_srv', srv);
+        localStorage.setItem('ejs_tpl', tpl);
+        if(pub) emailjs.init(pub);
+        logAdmin('Настройки EmailJS сохранены!');
+    }
+
+    function logAdmin(text) {
+        const box = document.getElementById('adminLog');
+        const time = new Date().toLocaleTimeString();
+        box.innerHTML += `[${time}] ${text}<br>`;
+        box.scrollTop = box.scrollHeight;
+    }
+
+    async function startBroadcast() {
+        const text = document.getElementById('broadcastText').value.trim();
+        const limit = parseInt(document.getElementById('broadcastLimit').value) || 10;
+        const delaySec = parseInt(document.getElementById('broadcastDelay').value) || 3;
+
+        if (!text) return alert('Введите текст рассылки!');
+
+        const targets = users.slice(0, limit);
+        logAdmin(`Запуск рассылки. Получателей: ${targets.length}. Таймер: ${delaySec} сек.`);
+
+        for (let i = 0; i < targets.length; i++) {
+            const u = targets[i];
+            logAdmin(`Отправка (${i + 1}/${targets.length}) -> ${u.name} (${u.email})...`);
+            sendEmailNotification(u.email, u.name, text);
+            
+            if (i < targets.length - 1) {
+                await new Promise(resolve => setTimeout(resolve, delaySec * 1000));
+            }
+        }
+        logAdmin('Массовая рассылка завершена!');
+    }
+
+    function exportDB() {
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(users));
+        const dl = document.createElement('a');
+        dl.setAttribute("href", dataStr);
+        dl.setAttribute("download", "dating_users_db.json");
+        dl.click();
+    }
+
+    function clearDB() {
+        if(confirm('Удалить все созданные анкеты?')) {
+            localStorage.removeItem('lc_users');
+            users = defaultUsers;
+            saveDB();
+            renderProfiles();
+            logAdmin('База данных сброшена.');
+        }
+    }
+</script>
+</body>
+</html>
